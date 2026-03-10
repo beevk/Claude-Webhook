@@ -7,7 +7,7 @@ APPDIR="${APP_NAME}.AppDir"
 ARCH="x86_64"
 OUTPUT="build/linux/${APP_DISPLAY_NAME// /_}-${ARCH}.AppImage"
 APPIMAGETOOL="build/tools/appimagetool-${ARCH}.AppImage"
-APPIMAGETOOL_URL="https://github.com/AppImage/AppImageKit/releases/download/continuous/${APPIMAGETOOL}"
+APPIMAGETOOL_URL="https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-${ARCH}.AppImage"
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
@@ -47,22 +47,33 @@ chmod +x "${APPDIR}/AppRun"
 
 echo "==> Downloading appimagetool (if needed)..."
 mkdir -p "build/tools"
-if [ ! -f "$APPIMAGETOOL" ]; then
-    if command -v wget &> /dev/null; then
-        wget -q "$APPIMAGETOOL_URL" -O "$APPIMAGETOOL"
-    elif command -v curl &> /dev/null; then
+if [ ! -s "$APPIMAGETOOL" ]; then
+    rm -f "$APPIMAGETOOL"
+    if command -v curl &> /dev/null; then
         curl -sL "$APPIMAGETOOL_URL" -o "$APPIMAGETOOL"
+    elif command -v wget &> /dev/null; then
+        wget -q "$APPIMAGETOOL_URL" -O "$APPIMAGETOOL"
     else
-        echo "ERROR: wget or curl is required to download appimagetool"
+        echo "ERROR: curl or wget is required to download appimagetool"
         exit 1
     fi
-    chmod +x "$APPIMAGETOOL"
+    if [ ! -s "$APPIMAGETOOL" ]; then
+        echo "ERROR: Failed to download appimagetool"
+        exit 1
+    fi
 fi
+chmod +x "$APPIMAGETOOL"
 
 echo "==> Building AppImage..."
-ARCH="$ARCH" ./"$APPIMAGETOOL" "$APPDIR" "$OUTPUT"
+mkdir -p "$(dirname "$OUTPUT")"
+ARCH="$ARCH" APPIMAGETOOL_APP_NAME="${APP_DISPLAY_NAME// /_}" ./"$APPIMAGETOOL" --appimage-extract-and-run "$APPDIR" "$OUTPUT"
 
 rm -rf "$APPDIR"
+
+if [ ! -s "$OUTPUT" ]; then
+    echo "ERROR: AppImage was not created at ${OUTPUT}"
+    exit 1
+fi
 
 echo ""
 echo "==> AppImage created: ${OUTPUT}"
