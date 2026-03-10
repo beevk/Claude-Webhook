@@ -69,6 +69,8 @@ func activateWindow() {
 	}
 
 	// Fallback: use GNOME Shell D-Bus to activate the window
+	// SAFETY: windowTitle is a compile-time constant. If it ever becomes dynamic,
+	// this string concatenation must be replaced with parameterized invocation.
 	script := `global.get_window_actors().find(a => a.meta_window.title === '` + windowTitle + `')?.meta_window.activate(global.get_current_time())`
 	cmd = exec.Command("gdbus", "call", "--session",
 		"--dest", "org.gnome.Shell",

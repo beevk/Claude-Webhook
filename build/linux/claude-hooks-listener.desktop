@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Claude Hook Listener
+Comment=Listen for Claude Code hook events and play notification sounds
+Exec=claude-hooks-listener
+Icon=claude-hooks-listener
+Type=Application
+Categories=Utility;Development;
+StartupNotify=true
+StartupWMClass=claude-hooks-listener

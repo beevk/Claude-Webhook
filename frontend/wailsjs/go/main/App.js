@@ -30,12 +30,20 @@ export function GetServerStatus() {
   return window['go']['main']['App']['GetServerStatus']();
 }
 
+export function GetWebhookPort() {
+  return window['go']['main']['App']['GetWebhookPort']();
+}
+
 export function PreviewSound(arg1) {
   return window['go']['main']['App']['PreviewSound'](arg1);
 }
 
 export function RemoveCustomSound(arg1) {
   return window['go']['main']['App']['RemoveCustomSound'](arg1);
+}
+
+export function RestartServer() {
+  return window['go']['main']['App']['RestartServer']();
 }
 
 export function SetAutostartEnabled(arg1) {
@@ -52,6 +60,10 @@ export function SetHookSound(arg1, arg2) {
 
 export function SetLoggingEnabled(arg1) {
   return window['go']['main']['App']['SetLoggingEnabled'](arg1);
+}
+
+export function SetWebhookPort(arg1) {
+  return window['go']['main']['App']['SetWebhookPort'](arg1);
 }
 
 export function UploadCustomSound() {

@@ -2,6 +2,7 @@ package config
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sync"
@@ -10,7 +11,8 @@ import (
 )
 
 type ConfigData struct {
-	Hooks map[string]models.HookConfig `json:"hooks"`
+	Hooks       map[string]models.HookConfig `json:"hooks"`
+	WebhookPort int                          `json:"webhookPort"`
 }
 
 type ConfigManager struct {
@@ -59,8 +61,18 @@ func (cm *ConfigManager) Load() error {
 		return cm.saveUnsafe()
 	}
 
-	// Ensure all event types exist
-	cm.ensureAllEventTypes()
+	// Ensure all event types exist; persist if new types were added
+	needsSave := cm.ensureAllEventTypes()
+
+	// Normalize missing webhook port (e.g., upgrading from older config)
+	if cm.data.WebhookPort == 0 {
+		cm.data.WebhookPort = 3067
+		needsSave = true
+	}
+
+	if needsSave {
+		return cm.saveUnsafe()
+	}
 	return nil
 }
 
@@ -69,16 +81,24 @@ func (cm *ConfigManager) initDefaults() {
 	for _, hc := range models.DefaultHookConfigs {
 		cm.data.Hooks[hc.EventType] = hc
 	}
+	cm.data.WebhookPort = 3067
 }
 
-func (cm *ConfigManager) ensureAllEventTypes() {
+func (cm *ConfigManager) ensureAllEventTypes() bool {
+	added := false
 	for _, hc := range models.DefaultHookConfigs {
 		if _, exists := cm.data.Hooks[hc.EventType]; !exists {
 			cm.data.Hooks[hc.EventType] = hc
+			added = true
 		}
 	}
+	return added
 }
 
+// saveUnsafe writes the entire config to disk. This performs a full rewrite on
+// every call, which is a known trade-off: for a desktop app with infrequent
+// writes (user toggles), the simplicity outweighs the cost of adding a
+// debounced/batched save mechanism.
 func (cm *ConfigManager) saveUnsafe() error {
 	data, err := json.MarshalIndent(cm.data, "", "  ")
 	if err != nil {
@@ -117,10 +137,26 @@ func (cm *ConfigManager) SetHookEnabled(eventType string, enabled bool) error {
 
 	hc, ok := cm.data.Hooks[eventType]
 	if !ok {
-		return nil
+		return fmt.Errorf("unknown event type: %s", eventType)
 	}
 	hc.Enabled = enabled
 	cm.data.Hooks[eventType] = hc
+	return cm.saveUnsafe()
+}
+
+func (cm *ConfigManager) GetWebhookPort() int {
+	cm.mu.RLock()
+	defer cm.mu.RUnlock()
+	return cm.data.WebhookPort
+}
+
+func (cm *ConfigManager) SetWebhookPort(port int) error {
+	if port < 1 || port > 65535 {
+		return fmt.Errorf("port must be between 1 and 65535")
+	}
+	cm.mu.Lock()
+	defer cm.mu.Unlock()
+	cm.data.WebhookPort = port
 	return cm.saveUnsafe()
 }
 
@@ -130,7 +166,7 @@ func (cm *ConfigManager) SetHookSound(eventType string, soundFile string) error 
 
 	hc, ok := cm.data.Hooks[eventType]
 	if !ok {
-		return nil
+		return fmt.Errorf("unknown event type: %s", eventType)
 	}
 	hc.SoundFile = soundFile
 	cm.data.Hooks[eventType] = hc

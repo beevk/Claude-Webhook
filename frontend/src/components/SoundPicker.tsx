@@ -1,10 +1,5 @@
-import { useState, useEffect } from 'react';
-import { GetAvailableSounds, PreviewSound, UploadCustomSound, RemoveCustomSound } from '../../wailsjs/go/main/App';
-
-interface SoundInfo {
-  name: string;
-  bundled: boolean;
-}
+import { useState } from 'react';
+import { useSoundManager } from '../hooks/useSoundManager';
 
 interface SoundPickerProps {
   eventType: string;
@@ -14,24 +9,8 @@ interface SoundPickerProps {
 }
 
 export function SoundPicker({ eventType, currentSound, onClose, onSoundChanged }: SoundPickerProps) {
-  const [sounds, setSounds] = useState<SoundInfo[]>([]);
   const [selected, setSelected] = useState(currentSound);
-
-  const loadSounds = () => {
-    GetAvailableSounds().then(result => setSounds(result || [])).catch(console.error);
-  };
-
-  useEffect(() => {
-    loadSounds();
-  }, []);
-
-  const handlePreview = async (sound: string) => {
-    try {
-      await PreviewSound(sound);
-    } catch (err) {
-      console.error('Failed to preview sound:', err);
-    }
-  };
+  const { sounds, previewSound, uploadSound, deleteSound } = useSoundManager();
 
   const handleSelect = async (sound: string) => {
     try {
@@ -54,28 +33,18 @@ export function SoundPicker({ eventType, currentSound, onClose, onSoundChanged }
   };
 
   const handleUpload = async () => {
-    try {
-      const filename = await UploadCustomSound();
-      if (filename) {
-        loadSounds();
-        setSelected(filename);
-        onSoundChanged(eventType, filename);
-      }
-    } catch (err) {
-      console.error('Failed to upload sound:', err);
+    const filename = await uploadSound();
+    if (filename) {
+      setSelected(filename);
+      onSoundChanged(eventType, filename);
     }
   };
 
   const handleDelete = async (filename: string) => {
-    try {
-      await RemoveCustomSound(filename);
-      loadSounds();
-      if (selected === filename) {
-        setSelected('');
-        onSoundChanged(eventType, '');
-      }
-    } catch (err) {
-      console.error('Failed to delete sound:', err);
+    await deleteSound(filename);
+    if (selected === filename) {
+      setSelected('');
+      onSoundChanged(eventType, '');
     }
   };
 
@@ -103,7 +72,7 @@ export function SoundPicker({ eventType, currentSound, onClose, onSoundChanged }
                 {sound.name}
               </button>
               <button
-                onClick={() => handlePreview(sound.name)}
+                onClick={() => previewSound(sound.name)}
                 className="px-2 py-2 text-slate-400 hover:text-white text-sm"
                 title="Preview"
               >
@@ -127,7 +96,7 @@ export function SoundPicker({ eventType, currentSound, onClose, onSoundChanged }
                     {sound.name}
                   </button>
                   <button
-                    onClick={() => handlePreview(sound.name)}
+                    onClick={() => previewSound(sound.name)}
                     className="px-2 py-2 text-slate-400 hover:text-white text-sm"
                     title="Preview"
                   >

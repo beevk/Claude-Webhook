@@ -7,6 +7,7 @@ import (
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+	"github.com/wailsapp/wails/v2/pkg/options/linux"
 )
 
 //go:embed all:frontend/dist
@@ -35,6 +36,10 @@ func main() {
 		OnShutdown:        app.shutdown,
 		HideWindowOnClose: true,
 		StartHidden:       *background,
+		Linux: &linux.Options{
+			Icon:        appIcon,
+			ProgramName: "claude-hooks-listener",
+		},
 		Bind: []interface{}{
 			app,
 		},

@@ -20,7 +20,7 @@ const MIN_HEIGHT = 100;
 const COLLAPSE_THRESHOLD = 60;
 
 interface EventFeedProps {
-  events: HookEvent[];
+  events: (HookEvent & { _id: number })[];
   expanded: boolean;
   onToggle: () => void;
   onClear: () => void;
@@ -137,7 +137,7 @@ export function EventFeed({ events, expanded, onToggle, onClear, panelHeight, on
               events.map((event, i) => {
                 const badgeColor = BADGE_COLORS[event.eventType] || 'bg-slate-500/20 text-slate-300';
                 return (
-                  <div key={`${event.timestamp}-${i}`} className="flex items-center gap-3 py-1.5 text-sm">
+                  <div key={event._id} className="flex items-center gap-3 py-1.5 text-sm">
                     <span className="text-slate-500 text-xs font-mono w-20 shrink-0">
                       {formatTime(event.timestamp)}
                     </span>

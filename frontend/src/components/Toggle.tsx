@@ -1,0 +1,21 @@
+interface ToggleProps {
+  checked: boolean;
+  onChange: () => void;
+}
+
+export function Toggle({ checked, onChange }: ToggleProps) {
+  return (
+    <button
+      onClick={onChange}
+      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+        checked ? 'bg-indigo-500' : 'bg-slate-600'
+      }`}
+    >
+      <span
+        className={`inline-block h-4 w-4 rounded-full bg-white transition-transform ${
+          checked ? 'translate-x-6' : 'translate-x-1'
+        }`}
+      />
+    </button>
+  );
+}

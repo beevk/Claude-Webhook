@@ -16,9 +16,13 @@ export function GetRecentEvents():Promise<Array<models.HookEvent>>;
 
 export function GetServerStatus():Promise<Record<string, any>>;
 
+export function GetWebhookPort():Promise<number>;
+
 export function PreviewSound(arg1:string):Promise<void>;
 
 export function RemoveCustomSound(arg1:string):Promise<void>;
+
+export function RestartServer():Promise<void>;
 
 export function SetAutostartEnabled(arg1:boolean):Promise<void>;
 
@@ -27,5 +31,7 @@ export function SetHookEnabled(arg1:string,arg2:boolean):Promise<void>;
 export function SetHookSound(arg1:string,arg2:string):Promise<void>;
 
 export function SetLoggingEnabled(arg1:boolean):Promise<void>;
+
+export function SetWebhookPort(arg1:number):Promise<void>;
 
 export function UploadCustomSound():Promise<string>;

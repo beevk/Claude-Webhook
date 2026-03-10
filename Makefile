@@ -1,6 +1,6 @@
 WAILS := $(shell go env GOPATH)/bin/wails
 
-.PHONY: dev build clean install run lint hooks
+.PHONY: dev build clean install run lint hooks appimage
 
 # Development with hot reload
 dev:
@@ -33,3 +33,8 @@ hooks:
 	cp .claude/hooks/notify-app.sh ~/.claude/hooks/notify-app.sh
 	chmod +x ~/.claude/hooks/notify-app.sh
 	@echo "Hook script installed to ~/.claude/hooks/notify-app.sh"
+
+# Build AppImage for Linux distribution
+appimage:
+	chmod +x scripts/build-appimage.sh
+	./scripts/build-appimage.sh

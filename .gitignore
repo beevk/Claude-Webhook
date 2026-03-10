@@ -1,3 +1,6 @@
 build/bin
+build/tools
+build/linux/*.AppImage
 node_modules
 frontend/dist
+frontend/node_modules

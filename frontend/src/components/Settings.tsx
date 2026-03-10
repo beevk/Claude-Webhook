@@ -2,29 +2,27 @@ import { useState, useEffect } from 'react';
 import {
   GetAutostartEnabled, SetAutostartEnabled,
   GetLoggingEnabled, SetLoggingEnabled, GetLogContents,
-  GetAvailableSounds, PreviewSound, UploadCustomSound, RemoveCustomSound
 } from '../../wailsjs/go/main/App';
-
-interface SoundInfo {
-  name: string;
-  bundled: boolean;
-}
+import { Toggle } from './Toggle';
+import { useSoundManager } from '../hooks/useSoundManager';
+import { useWebhookPort } from '../hooks/useWebhookPort';
 
 export function Settings() {
   const [autostart, setAutostart] = useState(false);
   const [logging, setLogging] = useState(false);
   const [logContents, setLogContents] = useState('');
   const [showLogs, setShowLogs] = useState(false);
-  const [sounds, setSounds] = useState<SoundInfo[]>([]);
+  const { sounds, previewSound, uploadSound, deleteSound } = useSoundManager();
+  const { configuredPort, runningPort, isDirty, restarting, error: portError, updatePort, restartServer } = useWebhookPort();
+  const [portInput, setPortInput] = useState(String(configuredPort));
 
-  const loadSounds = () => {
-    GetAvailableSounds().then(result => setSounds(result || [])).catch(console.error);
-  };
+  useEffect(() => {
+    setPortInput(String(configuredPort));
+  }, [configuredPort]);
 
   useEffect(() => {
     GetAutostartEnabled().then(setAutostart).catch(console.error);
     GetLoggingEnabled().then(setLogging).catch(console.error);
-    loadSounds();
   }, []);
 
   const handleAutostartToggle = async () => {
@@ -57,34 +55,6 @@ export function Settings() {
     setShowLogs(!showLogs);
   };
 
-  const handleUploadSound = async () => {
-    try {
-      const filename = await UploadCustomSound();
-      if (filename) {
-        loadSounds();
-      }
-    } catch (err) {
-      console.error('Failed to upload sound:', err);
-    }
-  };
-
-  const handlePreviewSound = async (name: string) => {
-    try {
-      await PreviewSound(name);
-    } catch (err) {
-      console.error('Failed to preview sound:', err);
-    }
-  };
-
-  const handleDeleteSound = async (name: string) => {
-    try {
-      await RemoveCustomSound(name);
-      loadSounds();
-    } catch (err) {
-      console.error('Failed to delete sound:', err);
-    }
-  };
-
   const customSounds = sounds.filter(s => !s.bundled);
 
   return (
@@ -97,18 +67,7 @@ export function Settings() {
             <h3 className="text-sm font-medium text-white">Start on login</h3>
             <p className="text-xs text-slate-400 mt-0.5">Automatically start when you log in</p>
           </div>
-          <button
-            onClick={handleAutostartToggle}
-            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
-              autostart ? 'bg-indigo-500' : 'bg-slate-600'
-            }`}
-          >
-            <span
-              className={`inline-block h-4 w-4 rounded-full bg-white transition-transform ${
-                autostart ? 'translate-x-6' : 'translate-x-1'
-              }`}
-            />
-          </button>
+          <Toggle checked={autostart} onChange={handleAutostartToggle} />
         </div>
 
         <div className="flex items-center justify-between py-3 border-b border-slate-700">
@@ -124,18 +83,51 @@ export function Settings() {
             <h3 className="text-sm font-medium text-white">Enable logging</h3>
             <p className="text-xs text-slate-400 mt-0.5">Write events to log file</p>
           </div>
-          <button
-            onClick={handleLoggingToggle}
-            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
-              logging ? 'bg-indigo-500' : 'bg-slate-600'
-            }`}
-          >
-            <span
-              className={`inline-block h-4 w-4 rounded-full bg-white transition-transform ${
-                logging ? 'translate-x-6' : 'translate-x-1'
-              }`}
-            />
-          </button>
+          <Toggle checked={logging} onChange={handleLoggingToggle} />
+        </div>
+
+        <div className="py-3 border-b border-slate-700">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-medium text-white">Webhook port</h3>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Running on port {runningPort}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                min={1}
+                max={65535}
+                value={portInput}
+                onChange={e => setPortInput(e.target.value)}
+                onBlur={() => {
+                  const num = parseInt(portInput, 10);
+                  if (!isNaN(num) && num >= 1 && num <= 65535 && num !== configuredPort) {
+                    updatePort(num);
+                  } else {
+                    setPortInput(String(configuredPort));
+                  }
+                }}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                }}
+                className="w-24 px-2 py-1 bg-slate-700 border border-slate-600 rounded text-sm text-white text-right focus:outline-none focus:border-indigo-500"
+              />
+              {isDirty && (
+                <button
+                  onClick={restartServer}
+                  disabled={restarting}
+                  className="px-3 py-1 bg-indigo-500 hover:bg-indigo-400 disabled:opacity-50 disabled:cursor-not-allowed rounded text-xs text-white transition-colors"
+                >
+                  {restarting ? 'Restarting...' : 'Restart Server'}
+                </button>
+              )}
+            </div>
+          </div>
+          {portError && (
+            <p className="text-xs text-red-400 mt-1">{portError}</p>
+          )}
         </div>
 
         {logging && (
@@ -161,7 +153,7 @@ export function Settings() {
         <p className="text-xs text-slate-400 mb-3">Upload custom audio files to use as notification sounds.</p>
 
         <button
-          onClick={handleUploadSound}
+          onClick={uploadSound}
           className="w-full px-3 py-2 bg-indigo-500/20 border border-indigo-500/30 rounded-lg text-sm text-indigo-300 hover:bg-indigo-500/30 transition-colors mb-3"
         >
           + Upload Sound
@@ -173,14 +165,14 @@ export function Settings() {
               <div key={sound.name} className="flex items-center gap-2 px-3 py-2 bg-slate-700/50 rounded-lg">
                 <span className="flex-1 text-sm text-slate-300 truncate">{sound.name}</span>
                 <button
-                  onClick={() => handlePreviewSound(sound.name)}
+                  onClick={() => previewSound(sound.name)}
                   className="px-2 py-1 text-slate-400 hover:text-white text-sm"
                   title="Preview"
                 >
                   &#9654;
                 </button>
                 <button
-                  onClick={() => handleDeleteSound(sound.name)}
+                  onClick={() => deleteSound(sound.name)}
                   className="px-2 py-1 text-slate-400 hover:text-red-400 text-sm"
                   title="Delete"
                 >

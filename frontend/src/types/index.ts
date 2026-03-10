@@ -11,3 +11,8 @@ export interface HookEvent {
   timestamp: number;
   data: Record<string, unknown>;
 }
+
+export interface SoundInfo {
+  name: string;
+  bundled: boolean;
+}

@@ -72,11 +72,12 @@ func (p *Player) extractSounds() error {
 		}
 
 		p.bundledSounds[entry.Name()] = true
+	}
 
-		// Use the first sound file as default
-		if p.defaultSound == "" {
-			p.defaultSound = destPath
-		}
+	// Explicitly use start.mp3 as the default sound
+	defaultPath := filepath.Join(p.cacheDir, "start.mp3")
+	if _, err := os.Stat(defaultPath); err == nil {
+		p.defaultSound = defaultPath
 	}
 
 	return nil
@@ -110,7 +111,11 @@ func (p *Player) Play(soundFile string) error {
 	if err := cmd.Start(); err != nil {
 		return err
 	}
-	go cmd.Wait()
+	go func() {
+		if err := cmd.Wait(); err != nil {
+			fmt.Fprintf(os.Stderr, "audio playback error: %v\n", err)
+		}
+	}()
 	return nil
 }
 

@@ -1,4 +1,5 @@
 import type { HookConfig } from '../types';
+import { Toggle } from './Toggle';
 
 const EVENT_ICONS: Record<string, string> = {
   tool_use: '\u{1F527}',
@@ -51,18 +52,7 @@ export function HookCard({ config, onToggle, onSoundChange }: HookCardProps) {
           <span className="text-lg">{icon}</span>
           <h3 className="font-medium text-sm text-white">{config.displayName}</h3>
         </div>
-        <button
-          onClick={() => onToggle(config.eventType, !config.enabled)}
-          className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
-            config.enabled ? 'bg-indigo-500' : 'bg-slate-600'
-          }`}
-        >
-          <span
-            className={`inline-block h-4 w-4 rounded-full bg-white transition-transform ${
-              config.enabled ? 'translate-x-6' : 'translate-x-1'
-            }`}
-          />
-        </button>
+        <Toggle checked={config.enabled} onChange={() => onToggle(config.eventType, !config.enabled)} />
       </div>
       <div className="flex items-center gap-2">
         <button

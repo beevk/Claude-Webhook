@@ -29,7 +29,7 @@ func NewWebhookServer(port int, onEvent EventHandler) *WebhookServer {
 	mux.HandleFunc("/health", ws.handleHealth)
 
 	ws.server = &http.Server{
-		Addr:    fmt.Sprintf(":%d", port),
+		Addr:    fmt.Sprintf("127.0.0.1:%d", port),
 		Handler: mux,
 	}
 
@@ -54,6 +54,8 @@ func (ws *WebhookServer) handleHookEvent(w http.ResponseWriter, r *http.Request)
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 
 	var event models.HookEvent
 	if err := json.NewDecoder(r.Body).Decode(&event); err != nil {

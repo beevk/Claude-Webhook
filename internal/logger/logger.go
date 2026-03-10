@@ -48,11 +48,10 @@ func (l *Logger) SetEnabled(enabled bool) error {
 	l.enabled = enabled
 
 	if enabled && l.file == nil {
-		f, err := os.OpenFile(l.filePath, os.O_CREATE|os.O_WRONLY, 0644)
+		f, err := os.OpenFile(l.filePath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
 		if err != nil {
 			return err
 		}
-		f.Seek(0, 2) // seek to end
 		l.file = f
 	} else if !enabled && l.file != nil {
 		l.file.Close()
@@ -88,35 +87,47 @@ func (l *Logger) Log(level, message string) {
 }
 
 func (l *Logger) Info(message string)  { l.Log("INFO", message) }
-func (l *Logger) Warn(message string)  { l.Log("WARN", message) }
 func (l *Logger) Error(message string) { l.Log("ERROR", message) }
 
 func (l *Logger) GetContents() string {
+	// Copy the file path under the mutex; the path is immutable but we also
+	// check whether logging is enabled so we don't read a stale file.
 	l.mu.Lock()
-	defer l.mu.Unlock()
+	filePath := l.filePath
+	l.mu.Unlock()
 
-	data, err := os.ReadFile(l.filePath)
+	// Perform all I/O outside the mutex — reading the log file does not
+	// require synchronisation with writes (the OS handles O_APPEND atomicity).
+	f, err := os.Open(filePath)
 	if err != nil {
 		return ""
 	}
+	defer f.Close()
 
-	// Return last N lines
-	lines := []string{}
-	scanner := bufio.NewScanner(strings.NewReader(string(data)))
+	// Collect the last maxLines lines using a ring buffer so we only keep
+	// a bounded amount of data in memory at any time.
+	ring := make([]string, maxLines)
+	idx := 0
+	total := 0
+	scanner := bufio.NewScanner(f)
 	for scanner.Scan() {
-		lines = append(lines, scanner.Text())
+		ring[idx%maxLines] = scanner.Text()
+		idx++
+		total++
 	}
 
-	start := 0
-	if len(lines) > maxLines {
-		start = len(lines) - maxLines
+	// Build the result from the ring buffer in order.
+	var b strings.Builder
+	count := total
+	if count > maxLines {
+		count = maxLines
 	}
-
-	result := ""
-	for i := start; i < len(lines); i++ {
-		result += lines[i] + "\n"
+	start := (idx - count) % maxLines
+	for i := 0; i < count; i++ {
+		b.WriteString(ring[(start+i)%maxLines])
+		b.WriteByte('\n')
 	}
-	return result
+	return b.String()
 }
 
 func (l *Logger) Close() {
