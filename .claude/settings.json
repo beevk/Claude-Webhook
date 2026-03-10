@@ -1,0 +1,121 @@
+{
+  "teammateMode": "auto",
+  "env": {
+    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/bivek/PersonalWork/claude-hooks-listener/.claude/hooks/notify-app.sh"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/bivek/PersonalWork/claude-hooks-listener/.claude/hooks/notify-app.sh"
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/bivek/PersonalWork/claude-hooks-listener/.claude/hooks/notify-app.sh"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/bivek/PersonalWork/claude-hooks-listener/.claude/hooks/notify-app.sh"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/bivek/PersonalWork/claude-hooks-listener/.claude/hooks/notify-app.sh"
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/bivek/PersonalWork/claude-hooks-listener/.claude/hooks/notify-app.sh"
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/bivek/PersonalWork/claude-hooks-listener/.claude/hooks/notify-app.sh"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/bivek/PersonalWork/claude-hooks-listener/.claude/hooks/notify-app.sh"
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/bivek/PersonalWork/claude-hooks-listener/.claude/hooks/notify-app.sh"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/bivek/PersonalWork/claude-hooks-listener/.claude/hooks/notify-app.sh"
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/bivek/PersonalWork/claude-hooks-listener/.claude/hooks/notify-app.sh"
+          }
+        ]
+      }
+    ]
+  }
+}
